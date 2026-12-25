@@ -257,7 +257,7 @@ export async function fetchTeamMembersOptimized(): Promise<TeamMemberData[]> {
 
   activeFetchPromise = (async () => {
     try {
-      const res = await fetch("/api/public/members");
+      const res = await fetch("/api/public/members", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (json.success && Array.isArray(json.data) && json.data.length > 0) {

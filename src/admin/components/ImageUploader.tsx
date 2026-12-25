@@ -50,8 +50,8 @@ export function compressImageFile(file: File, maxWidth = 1200, quality = 0.82): 
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        resolve(dataUrl);
+        const dataUrl = canvas.toDataURL("image/webp", quality);
+        resolve(dataUrl.startsWith("data:image/webp") ? dataUrl : canvas.toDataURL("image/jpeg", quality));
       };
       img.onerror = () => reject(new Error("Failed to render image for compression"));
       img.src = e.target?.result as string;
@@ -59,6 +59,14 @@ export function compressImageFile(file: File, maxWidth = 1200, quality = 0.82): 
     reader.onerror = (err) => reject(err);
     reader.readAsDataURL(file);
   });
+}
+
+async function dataUrlToFile(dataUrl: string, origName: string): Promise<File> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const ext = blob.type === "image/webp" ? "webp" : "jpg";
+  const baseName = origName.replace(/\.[^.]+$/, "");
+  return new File([blob], `${baseName}.${ext}`, { type: blob.type });
 }
 
 export const ImageUploader: React.FC<ImageUploaderProps> = ({
@@ -86,12 +94,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     setIsUploading(true);
 
     try {
-      // 1. First compress the image on client side
+      // 1. First compress the image on client side to compact WebP
       const compressedDataUrl = await compressImageFile(file);
 
-      // 2. Attempt server upload to Cloudinary/DB
+      // 2. Upload the compressed image (never send raw 5–12MB originals!)
+      const uploadFile =
+        file.type === "image/svg+xml" || file.type === "image/gif"
+          ? file
+          : await dataUrlToFile(compressedDataUrl, file.name);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", uploadFile);
 
       const res = await adminFetch("/api/admin/media/upload", {
         method: "POST",

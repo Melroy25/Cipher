@@ -80,16 +80,15 @@ const getCachedEvents = (): EventData[] => {
 };
 
 const fetchEventsOptimized = async (): Promise<EventData[]> => {
-  if (isEventsFetched) return cachedEvents;
   if (eventsFetchPromise) return eventsFetchPromise;
 
   eventsFetchPromise = (async () => {
     try {
-      const res = await fetch("/api/public/events");
+      const res = await fetch("/api/public/events", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (Array.isArray(json.data) && json.data.length > 0) {
-          cachedEvents = json.data.map((e: any) => ({
+          const mapped: EventData[] = json.data.map((e: any) => ({
             id: e.id,
             tag: e.tag || "EVENT",
             dateTag: e.dateTag || "UPCOMING",
@@ -112,7 +111,7 @@ const fetchEventsOptimized = async (): Promise<EventData[]> => {
               : [e.shortDesc || e.description || ""],
             slides:
               Array.isArray(e.slides) && e.slides.length > 0
-                ? e.slides.map((s: any) => (typeof s === "string" ? s : s.imageUrl))
+                ? e.slides.map((s: any) => (typeof s === "string" ? s : s.imageUrl)).filter(Boolean)
                 : [e.posterUrl || "/assets/promptops/slide_01.jpg"],
           }));
 

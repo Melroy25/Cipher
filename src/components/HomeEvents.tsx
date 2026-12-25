@@ -93,7 +93,7 @@ export const HomeEvents: React.FC = () => {
   useEffect(() => {
     async function loadFeaturedEvents() {
       try {
-        const res = await fetch("/api/public/events");
+        const res = await fetch("/api/public/events", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (Array.isArray(json.data) && json.data.length > 0) {
@@ -218,7 +218,9 @@ export const HomeEvents: React.FC = () => {
                           : "/assets/promptops/slide_01.jpg")
                       }
                       alt={event.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                      decoding="async"
+                      className="block w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = event.title.toLowerCase().includes("lumière") || event.title.toLowerCase().includes("lumiere")
                           ? "/assets/lumiere/slide_01.jpg"

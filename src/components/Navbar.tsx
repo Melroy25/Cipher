@@ -25,7 +25,7 @@ export const Navbar: React.FC = () => {
 
   // Fetch dynamic logo from SiteContent
   useEffect(() => {
-    fetch("/api/public/content")
+    fetch("/api/public/content", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.data) {

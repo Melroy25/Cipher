@@ -74,8 +74,14 @@ app.use(
   })
 );
 
-// Serve local uploads
-app.use("/uploads", express.static(path.resolve(process.cwd(), "public", "uploads")));
+// Serve local uploads with long-lived cache (filenames are unique timestamps)
+app.use(
+  "/uploads",
+  express.static(path.resolve(process.cwd(), "public", "uploads"), {
+    maxAge: "7d",
+    immutable: false,
+  })
+);
 
 // Root route - redirect browser visits to Frontend Admin Portal or show API status
 app.get("/", (_req, res) => {
@@ -101,6 +107,13 @@ app.use("/api", apiLimiter);
 
 // API Routes
 app.use("/api/auth", authRoutes);
+// Prevent stale CDN / browser caching of public content so admin edits appear immediately
+app.use("/api/public", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  next();
+});
 app.use("/api/public", publicRoutes);
 app.use("/api/admin/members", membersRoutes);
 app.use("/api/admin/projects", projectsRoutes);

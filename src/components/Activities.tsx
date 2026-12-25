@@ -90,7 +90,7 @@ export const Activities: React.FC = () => {
   useEffect(() => {
     async function fetchData() {
       try {
-        const res = await fetch('/api/public/activities');
+        const res = await fetch('/api/public/activities', { cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           if (json.success && Array.isArray(json.data) && json.data.length > 0) {

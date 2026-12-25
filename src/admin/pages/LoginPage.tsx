@@ -89,7 +89,11 @@ export const LoginPage: React.FC = () => {
               <span>Secured by Firebase Authentication</span>
             </div>
             <a
-              href="/"
+              href={
+                typeof window !== "undefined" && window.location.hostname.includes("admin")
+                  ? "https://cipher-website-beta.vercel.app"
+                  : "/"
+              }
               className="inline-block mt-3 font-mono text-xs text-[#00ff66]/80 hover:text-[#00ff66] transition-colors"
             >
               ← Back to Public Website

@@ -86,7 +86,7 @@ export const About: React.FC = () => {
   useEffect(() => {
     async function fetchContent() {
       try {
-        const res = await fetch("/api/public/content");
+        const res = await fetch("/api/public/content", { cache: "no-store" });
         if (res.ok) {
           const json = await res.json();
           if (json.map?.about_title) {
@@ -332,7 +332,7 @@ export const About: React.FC = () => {
 
               {/* Floating Photo Cards Stack — Arranged around the perimeter so CIPHER is always readable */}
               <div className="relative z-10 w-full max-w-lg h-[400px] sm:h-[440px] flex items-center justify-center pointer-events-none">
-                {photos.map((src, i) => {
+                {photos.filter((s) => Boolean(s && s.trim())).map((src, i) => {
                   const preset = PHOTO_PRESETS[i % PHOTO_PRESETS.length];
                   const delayMs = i * 130;
 
@@ -359,6 +359,8 @@ export const About: React.FC = () => {
                       <img
                         src={src}
                         alt={`Cipher initiative ${i + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         draggable={false}
                         className="w-full h-full object-cover select-none pointer-events-none transition-transform duration-500 group-hover:scale-110"
                         style={{
@@ -366,7 +368,8 @@ export const About: React.FC = () => {
                           userSelect: "none",
                         }}
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = "/assets/about/about_1.jpg";
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/assets/about/about_1.jpg";
                         }}
                       />
 
