@@ -64,23 +64,29 @@ const DEFAULT_FALLBACK_EVENTS: EventData[] = [
   },
 ];
 
+const HOME_EVENTS_CACHE_KEY = "cipher_events_cache_v2";
+
 const getCachedEvents = (): EventData[] => {
   try {
     if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("cipher_home_events_cache");
+      sessionStorage.removeItem("cipher_home_events_cache");
+      const stored = localStorage.getItem(HOME_EVENTS_CACHE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const hasFake = parsed.some((e: EventData) =>
-            e.id === "solidity-workshop" || e.title.toLowerCase().includes("smart contract")
+          const hasOldStatic = parsed.some((e: EventData) =>
+            (e.slides || []).some(
+              (s) => s.includes("/assets/lumiere/") || s.includes("/assets/promptops/")
+            )
           );
-          if (!hasFake) return parsed;
-          sessionStorage.removeItem("cipher_home_events_cache");
+          if (!hasOldStatic) return parsed;
+          localStorage.removeItem(HOME_EVENTS_CACHE_KEY);
         }
       }
     }
   } catch {}
-  return DEFAULT_FALLBACK_EVENTS;
+  // Never flash fake/broken screenshot fallback cards before real API data arrives
+  return [];
 };
 
 export const HomeEvents: React.FC = () => {
@@ -88,7 +94,7 @@ export const HomeEvents: React.FC = () => {
   const { displayText, ref } = useScrambleText("Events & Workshops");
   const [events, setEvents] = useState<EventData[]>(getCachedEvents);
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(() => getCachedEvents().length === 0);
 
   useEffect(() => {
     async function loadFeaturedEvents() {
@@ -128,13 +134,15 @@ export const HomeEvents: React.FC = () => {
                 : [e.shortDesc || e.description || ""],
               slides:
                 Array.isArray(e.slides) && e.slides.length > 0
-                  ? e.slides.map((s: any) => (typeof s === "string" ? s : s.imageUrl))
-                  : [e.posterUrl || "/assets/promptops/slide_01.jpg"],
+                  ? e.slides.map((s: any) => (typeof s === "string" ? s : s.imageUrl)).filter(Boolean)
+                  : e.posterUrl
+                  ? [e.posterUrl]
+                  : [],
             }));
 
             setEvents(mapped);
             try {
-              sessionStorage.setItem("cipher_home_events_cache", JSON.stringify(mapped));
+              localStorage.setItem(HOME_EVENTS_CACHE_KEY, JSON.stringify(mapped));
             } catch {}
             setLoading(false);
             return;
@@ -187,8 +195,21 @@ export const HomeEvents: React.FC = () => {
 
         {/* Events Grid */}
         {loading ? (
-          <div className="py-12 flex justify-center items-center">
-            <div className="w-8 h-8 border-2 border-emerald-500 dark:border-[#00ff66] border-t-transparent rounded-full animate-spin" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[0, 1].map((k) => (
+              <div
+                key={k}
+                className="rounded-2xl bg-white dark:bg-[#040e06] border border-gray-200 dark:border-[#00ff66]/15 overflow-hidden animate-pulse"
+              >
+                <div className="w-full h-44 bg-gray-200 dark:bg-[#081a0d]" />
+                <div className="p-5 space-y-3">
+                  <div className="h-3 w-36 rounded bg-gray-200 dark:bg-[#00ff66]/10" />
+                  <div className="h-5 w-2/3 rounded bg-gray-200 dark:bg-[#00ff66]/15" />
+                  <div className="h-3 w-full rounded bg-gray-200 dark:bg-[#00ff66]/10" />
+                  <div className="h-3 w-4/5 rounded bg-gray-200 dark:bg-[#00ff66]/10" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : (
           <div
@@ -210,23 +231,20 @@ export const HomeEvents: React.FC = () => {
                 >
                   {/* Image Thumbnail */}
                   <div className="relative w-full h-44 overflow-hidden bg-gray-100 dark:bg-[#020703]">
-                    <img
-                      src={
-                        event.slides[0] ||
-                        (event.title.toLowerCase().includes("lumière") || event.title.toLowerCase().includes("lumiere")
-                          ? "/assets/lumiere/slide_01.jpg"
-                          : "/assets/promptops/slide_01.jpg")
-                      }
-                      alt={event.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="block w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = event.title.toLowerCase().includes("lumière") || event.title.toLowerCase().includes("lumiere")
-                          ? "/assets/lumiere/slide_01.jpg"
-                          : "/assets/promptops/slide_01.jpg";
-                      }}
-                    />
+                    {event.slides[0] ? (
+                      <img
+                        src={event.slides[0]}
+                        alt={event.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="block w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gray-200 dark:bg-[#06160a]" />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-70" />
 
                     {/* Tag Badge */}

@@ -9,17 +9,22 @@ const DEFAULT_ABOUT_PHOTOS = [
   "/assets/about/about_4.jpg",
 ];
 
+const ABOUT_CACHE_KEY = "cipher_about_photos_v2";
+
 function getInitialAboutPhotos(): string[] {
   try {
     if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("cipher_about_photos");
+      sessionStorage.removeItem("cipher_about_photos");
+      const stored = localStorage.getItem(ABOUT_CACHE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.filter((p) => Boolean(p && p.trim()));
+        }
       }
     }
   } catch {}
-  return DEFAULT_ABOUT_PHOTOS;
+  return [];
 }
 
 // 8 perimeter-oriented layout presets for floating cards so center "CIPHER" is never blocked
@@ -121,7 +126,7 @@ export const About: React.FC = () => {
             const finalPhotos = loadedPhotos.slice(0, 8);
             setPhotos(finalPhotos);
             try {
-              sessionStorage.setItem("cipher_about_photos", JSON.stringify(finalPhotos));
+              localStorage.setItem(ABOUT_CACHE_KEY, JSON.stringify(finalPhotos));
             } catch {}
           }
         }
@@ -241,15 +246,19 @@ export const About: React.FC = () => {
                     willChange: "transform, opacity",
                   }}
                 >
-                  <img
-                    src={photos[0] || "/assets/about/about_1.jpg"}
-                    alt="Cipher 1"
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/assets/about/about_1.jpg"; }}
-                  />
+                  {photos[0] ? (
+                    <img
+                      src={photos[0]}
+                      alt="Cipher 1"
+                      className="w-full h-full object-cover"
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 dark:bg-[#071a0d] animate-pulse" />
+                  )}
                 </div>
 
                 {/* Top-right small photo with opposite tilt */}
@@ -263,15 +272,19 @@ export const About: React.FC = () => {
                     willChange: "transform, opacity",
                   }}
                 >
-                  <img
-                    src={photos[1] || "/assets/about/about_2.jpg"}
-                    alt="Cipher 2"
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/assets/about/about_2.jpg"; }}
-                  />
+                  {photos[1] ? (
+                    <img
+                      src={photos[1]}
+                      alt="Cipher 2"
+                      className="w-full h-full object-cover"
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 dark:bg-[#071a0d] animate-pulse" />
+                  )}
                 </div>
 
                 {/* Middle-right small photo with counter tilt */}
@@ -285,15 +298,19 @@ export const About: React.FC = () => {
                     willChange: "transform, opacity",
                   }}
                 >
-                  <img
-                    src={photos[2] || "/assets/about/about_3.jpg"}
-                    alt="Cipher 3"
-                    className="w-full h-full object-cover"
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/assets/about/about_3.jpg"; }}
-                  />
+                  {photos[2] ? (
+                    <img
+                      src={photos[2]}
+                      alt="Cipher 3"
+                      className="w-full h-full object-cover"
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 dark:bg-[#071a0d] animate-pulse" />
+                  )}
                 </div>
 
                 {/* Bottom panoramic strip with subtle tilt */}
@@ -307,15 +324,19 @@ export const About: React.FC = () => {
                     willChange: "transform, opacity",
                   }}
                 >
-                  <img
-                    src={photos[3] || "/assets/about/about_4.jpg"}
-                    alt="Cipher 4"
-                    className="w-full h-full object-cover object-center"
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => { (e.target as HTMLImageElement).src = "/assets/about/about_4.jpg"; }}
-                  />
+                  {photos[3] ? (
+                    <img
+                      src={photos[3]}
+                      alt="Cipher 4"
+                      className="w-full h-full object-cover object-center"
+                      draggable={false}
+                      loading="eager"
+                      decoding="async"
+                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gray-200 dark:bg-[#071a0d] animate-pulse" />
+                  )}
                 </div>
 
               </div>
@@ -368,8 +389,7 @@ export const About: React.FC = () => {
                           userSelect: "none",
                         }}
                         onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = "/assets/about/about_1.jpg";
+                          e.currentTarget.style.display = "none";
                         }}
                       />
 

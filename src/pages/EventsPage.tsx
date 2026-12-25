@@ -62,21 +62,35 @@ const TAG_CONFIG: Record<string, { color: string; bg: string; icon: React.ReactN
 
 const tagCfg = (tag: string) => TAG_CONFIG[tag] || TAG_CONFIG["EVENT"];
 
-let cachedEvents: EventData[] = [...DEFAULT_EVENTS];
+const EVENTS_CACHE_KEY = "cipher_events_all_v2";
+let cachedEvents: EventData[] = [];
 let isEventsFetched = false;
 let eventsFetchPromise: Promise<EventData[]> | null = null;
 
 const getCachedEvents = (): EventData[] => {
+  if (cachedEvents.length > 0) return cachedEvents;
   try {
     if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("cipher_home_events_cache");
+      sessionStorage.removeItem("cipher_home_events_cache");
+      const stored = localStorage.getItem(EVENTS_CACHE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const hasOldStatic = parsed.some((e: EventData) =>
+            (e.slides || []).some(
+              (s) => s.includes("/assets/lumiere/") || s.includes("/assets/promptops/")
+            )
+          );
+          if (!hasOldStatic) {
+            cachedEvents = parsed;
+            return parsed;
+          }
+          localStorage.removeItem(EVENTS_CACHE_KEY);
+        }
       }
     }
   } catch {}
-  return DEFAULT_EVENTS;
+  return [];
 };
 
 const fetchEventsOptimized = async (): Promise<EventData[]> => {
@@ -112,13 +126,15 @@ const fetchEventsOptimized = async (): Promise<EventData[]> => {
             slides:
               Array.isArray(e.slides) && e.slides.length > 0
                 ? e.slides.map((s: any) => (typeof s === "string" ? s : s.imageUrl)).filter(Boolean)
-                : [e.posterUrl || "/assets/promptops/slide_01.jpg"],
+                : e.posterUrl
+                ? [e.posterUrl]
+                : [],
           }));
 
           cachedEvents = mapped;
           isEventsFetched = true;
           try {
-            sessionStorage.setItem("cipher_home_events_cache", JSON.stringify(mapped));
+            localStorage.setItem(EVENTS_CACHE_KEY, JSON.stringify(mapped));
           } catch {}
         }
       }
@@ -244,24 +260,19 @@ export const EventsPage: React.FC = () => {
           className="group relative rounded-2xl overflow-hidden border border-gray-200 dark:border-[#00ff66]/25 hover:border-emerald-500 dark:hover:border-[#00ff66] transition-all duration-300 cursor-pointer shadow-md hover:shadow-2xl dark:shadow-none dark:hover:shadow-[0_0_40px_rgba(0,255,102,0.2)] mb-8"
         >
           {/* Background image */}
-          <div className="relative h-72 md:h-96 w-full overflow-hidden">
-            <img
-              src={
-                featuredEvent.slides[0] ||
-                (featuredEvent.title.toLowerCase().includes("lumière") || featuredEvent.title.toLowerCase().includes("lumiere")
-                  ? "/assets/lumiere/slide_01.jpg"
-                  : "/assets/promptops/slide_01.jpg")
-              }
-              alt={featuredEvent.title}
-              loading="eager"
-              decoding="async"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              onError={(e) => {
-                (e.target as HTMLImageElement).src = featuredEvent.title.toLowerCase().includes("lumière") || featuredEvent.title.toLowerCase().includes("lumiere")
-                  ? "/assets/lumiere/slide_01.jpg"
-                  : "/assets/promptops/slide_01.jpg";
-              }}
-            />
+          <div className="relative h-72 md:h-96 w-full overflow-hidden bg-gray-200 dark:bg-[#06160a]">
+            {featuredEvent.slides[0] && (
+              <img
+                src={featuredEvent.slides[0]}
+                alt={featuredEvent.title}
+                loading="eager"
+                decoding="async"
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
@@ -440,23 +451,18 @@ const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
     >
       {/* Thumbnail */}
       <div className="relative w-full h-44 overflow-hidden bg-gray-100 dark:bg-[#020703]">
-        <img
-          src={
-            event.slides[0] ||
-            (event.title.toLowerCase().includes("lumière") || event.title.toLowerCase().includes("lumiere")
-              ? "/assets/lumiere/slide_01.jpg"
-              : "/assets/promptops/slide_01.jpg")
-          }
-          alt={event.title}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = event.title.toLowerCase().includes("lumière") || event.title.toLowerCase().includes("lumiere")
-              ? "/assets/lumiere/slide_01.jpg"
-              : "/assets/promptops/slide_01.jpg";
-          }}
-        />
+        {event.slides[0] && (
+          <img
+            src={event.slides[0]}
+            alt={event.title}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-70" />
 
         {/* Tag */}

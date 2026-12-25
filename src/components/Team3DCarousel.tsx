@@ -215,45 +215,30 @@ export const Team3DCarousel: React.FC<Team3DCarouselProps> = ({
                     isFront ? "border-[#00ff66]/70 shadow-[0_0_15px_rgba(0,255,102,0.25)]" : "border-[#00ff66]/20"
                   }`}
                 >
-                  <img
-                    src={
-                      member.photoUrl && !member.photoUrl.includes("/uploads/")
-                        ? member.photoUrl
-                        : (function(name: string) {
-                            const n = name.toLowerCase();
-                            if (n.includes("raynell")) return "/assets/leaders/raynell.jpg";
-                            if (n.includes("himansh")) return "/assets/leaders/himansh.jpg";
-                            if (n.includes("parthipan")) return "/assets/leaders/parthipan.jpg";
-                            if (n.includes("nazmin") || n.includes("nazim")) return "/assets/leaders/nazmin.jpg";
-                            if (n.includes("chaitra")) return "/assets/leaders/chaitra.jpg";
-                            if (n.includes("jeslin")) return "/assets/leaders/jeslin.jpg";
-                            if (n.includes("elston")) return "/assets/leaders/elston.jpg";
-                            if (n.includes("ruben")) return "/assets/leaders/ruben.jpg";
-                            if (n.includes("shamita") || n.includes("shamitha")) return "/assets/leaders/shamitha.jpg";
-                            return "/assets/leaders/elston.jpg";
-                          })(member.name)
-                    }
-                    alt={member.name}
-                    width={245}
-                    height={160}
-                    loading={i < 4 ? "eager" : "lazy"}
-                    decoding="async"
-                    draggable={false}
-                    className="w-full h-full object-cover object-top pointer-events-none select-none"
-                    onError={(e) => {
-                      const n = member.name.toLowerCase();
-                      let fallback = "/assets/leaders/elston.jpg";
-                      if (n.includes("raynell")) fallback = "/assets/leaders/raynell.jpg";
-                      else if (n.includes("himansh")) fallback = "/assets/leaders/himansh.jpg";
-                      else if (n.includes("parthipan")) fallback = "/assets/leaders/parthipan.jpg";
-                      else if (n.includes("nazmin") || n.includes("nazim")) fallback = "/assets/leaders/nazmin.jpg";
-                      else if (n.includes("chaitra")) fallback = "/assets/leaders/chaitra.jpg";
-                      else if (n.includes("jeslin")) fallback = "/assets/leaders/jeslin.jpg";
-                      else if (n.includes("ruben")) fallback = "/assets/leaders/ruben.jpg";
-                      else if (n.includes("shamita") || n.includes("shamitha")) fallback = "/assets/leaders/shamitha.jpg";
-                      (e.target as HTMLImageElement).src = fallback;
-                    }}
-                  />
+                  {member.photoUrl && !member.photoUrl.includes("/uploads/") ? (
+                    <img
+                      src={member.photoUrl}
+                      alt={member.name}
+                      width={245}
+                      height={160}
+                      loading={i < 4 ? "eager" : "lazy"}
+                      decoding="async"
+                      draggable={false}
+                      className="w-full h-full object-cover object-top pointer-events-none select-none"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gray-200 dark:bg-[#06180b] text-emerald-700 dark:text-[#00ff66] font-mono text-2xl font-bold select-none">
+                      {member.name
+                        .split(" ")
+                        .slice(0, 2)
+                        .map((s) => s[0])
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
                   <div className="absolute top-1.5 left-1.5 w-2 h-2 border-t border-l border-[#00ff66]/80 pointer-events-none" />
                   <div className="absolute top-1.5 right-1.5 w-2 h-2 border-t border-r border-[#00ff66]/80 pointer-events-none" />

@@ -208,7 +208,9 @@ export const DEFAULT_TEAM_MEMBERS: TeamMemberData[] = [
   },
 ];
 
-// Global in-memory and session cache for instant zero-latency Core Team cards rendering
+const TEAM_CACHE_KEY = "cipher_team_cache_v2";
+
+// Global in-memory and persistent localStorage cache for real DB team photos only
 let memoryTeamCache: TeamMemberData[] | null = null;
 let activeFetchPromise: Promise<TeamMemberData[]> | null = null;
 
@@ -218,23 +220,31 @@ export function getCachedTeamMembers(): TeamMemberData[] {
   }
   try {
     if (typeof window !== "undefined") {
-      const stored = sessionStorage.getItem("cipher_team_cache");
+      // Clear any old v1 session cache that could contain broken static paths
+      sessionStorage.removeItem("cipher_team_cache");
+      const stored = localStorage.getItem(TEAM_CACHE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Verify none of the cached items contain broken ephemeral /uploads/ paths
-          const hasBrokenPath = parsed.some((m: any) => m.photoUrl && m.photoUrl.includes("/uploads/"));
+          const hasBrokenPath = parsed.some(
+            (m: any) =>
+              !m.photoUrl ||
+              m.photoUrl.includes("/uploads/") ||
+              m.photoUrl.includes("/assets/leaders/")
+          );
           if (!hasBrokenPath) {
             memoryTeamCache = parsed;
             return parsed;
           }
+          localStorage.removeItem(TEAM_CACHE_KEY);
         }
       }
     }
   } catch {
-    // Ignore session storage errors
+    // Ignore storage errors
   }
-  return DEFAULT_TEAM_MEMBERS;
+  // Never flash fake/outdated hardcoded fallback portraits before API responds
+  return [];
 }
 
 export function setCachedTeamMembers(members: TeamMemberData[]) {
@@ -242,7 +252,7 @@ export function setCachedTeamMembers(members: TeamMemberData[]) {
   memoryTeamCache = members;
   try {
     if (typeof window !== "undefined") {
-      sessionStorage.setItem("cipher_team_cache", JSON.stringify(members));
+      localStorage.setItem(TEAM_CACHE_KEY, JSON.stringify(members));
     }
   } catch {
     // Ignore quota errors
@@ -250,7 +260,6 @@ export function setCachedTeamMembers(members: TeamMemberData[]) {
 }
 
 export async function fetchTeamMembersOptimized(): Promise<TeamMemberData[]> {
-  // If an API request is already in-flight, return the existing promise (deduplication)
   if (activeFetchPromise) {
     return activeFetchPromise;
   }
@@ -268,8 +277,8 @@ export async function fetchTeamMembersOptimized(): Promise<TeamMemberData[]> {
             department: m.department || "Computer Science & Engineering",
             teamYear: m.teamYear || "2026-27",
             bio: m.bio || "",
-            photoUrl: m.photoUrl || "/assets/leaders/elston.jpg",
-            modalPhotoUrl: m.modalPhotoUrl || m.photoUrl || "/assets/leaders/elston.jpg",
+            photoUrl: m.photoUrl || "",
+            modalPhotoUrl: m.modalPhotoUrl || m.photoUrl || "",
             github: m.github || "",
             linkedin: m.linkedin || "",
             instagram: m.instagram || "",
@@ -284,11 +293,10 @@ export async function fetchTeamMembersOptimized(): Promise<TeamMemberData[]> {
         }
       }
     } catch {
-      // Fall back gracefully to static DEFAULT_TEAM_MEMBERS
+      // Fall back to previously fetched real members (if any)
     }
 
-    const cached = getCachedTeamMembers();
-    return cached;
+    return getCachedTeamMembers();
   })();
 
   try {

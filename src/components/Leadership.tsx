@@ -22,7 +22,7 @@ export const Leadership: React.FC = () => {
 
   useEffect(() => {
     // Fetch dynamic site content for featured home year
-    fetch("/api/public/content")
+    fetch("/api/public/content", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (json?.map?.home_team_year) {
@@ -78,11 +78,31 @@ export const Leadership: React.FC = () => {
 
         {/* ── 3D Circular Revolving Carousel (Featured Year) ────────────────── */}
         <div className="w-full flex justify-center">
-          <Team3DCarousel
-            members={displayList}
-            onSelectMember={(m) => setSelectedMember(m)}
-            year={homeYear}
-          />
+          {displayList.length === 0 ? (
+            <div className="flex items-center justify-center gap-4 py-12 w-full">
+              {[0, 1, 2].map((k) => (
+                <div
+                  key={k}
+                  className={`${
+                    k === 1 ? "w-[220px] sm:w-[245px] h-[310px] sm:h-[350px]" : "hidden sm:block w-[210px] h-[300px] opacity-60"
+                  } rounded-2xl border border-emerald-200 dark:border-[#00ff66]/20 bg-gray-100/70 dark:bg-[#040e06]/80 p-4 animate-pulse flex flex-col justify-between`}
+                >
+                  <div className="w-full h-36 sm:h-40 rounded-xl bg-gray-200 dark:bg-[#00ff66]/10" />
+                  <div className="space-y-2">
+                    <div className="h-4 w-3/4 mx-auto rounded bg-gray-200 dark:bg-[#00ff66]/15" />
+                    <div className="h-3 w-1/2 mx-auto rounded bg-gray-200 dark:bg-[#00ff66]/10" />
+                  </div>
+                  <div className="h-4 w-1/2 mx-auto rounded bg-gray-200 dark:bg-[#00ff66]/10" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Team3DCarousel
+              members={displayList}
+              onSelectMember={(m) => setSelectedMember(m)}
+              year={homeYear}
+            />
+          )}
         </div>
       </div>
 
